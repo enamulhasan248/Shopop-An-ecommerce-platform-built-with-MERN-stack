@@ -1,0 +1,124 @@
+### **Prompt: MERN E-Commerce Frontend Development Specification**
+
+**Role:** Act as a Senior Frontend Engineer and UI/UX Designer.
+**Project:** Mini E-Commerce Platform (Frontend).
+**Tech Stack:** React.js (Vite), Tailwind CSS (for styling), Redux Toolkit (State Management), React Router DOM (Routing), Axios (API Communication).
+**Color Palette:** https://www.figma.com/color-palettes/sorbet/
+**Objective:**
+Build a responsive, modern, and performant frontend for an e-commerce REST API. The application must feature distinct user roles (Guest, Customer, Admin) with secured routes and a clean system flow.
+
+---
+
+### **1. Global Design & Layout System**
+
+* **Framework:** Use **Tailwind CSS** for a utility-first design.
+* **Responsiveness:** Mobile-first approach. All pages must be fully responsive.
+* **Navigation (Navbar):**
+* **Guest:** Links to Home, Products, Login, Register.
+* **Customer:** Adds links to Cart (with item count badge), Profile, and Order History.
+* **Admin:** Replaces standard nav with a specific "Admin Dashboard" link or separate layout.
+
+
+* **Toast Notifications:** Use `react-toastify` or `hot-toast` for success/error feedback (e.g., "Item added to cart", "Login failed").
+
+---
+
+### **2. Page-by-Page Requirements**
+
+#### **A. Public & Customer Pages (Main Theme)**
+
+**1. Home Page (`/`)**
+
+* **Header/Navbar:** Sticky top bar with logo, search bar, and navigation links.
+* **Hero Section:** A dynamic **Carousel/Slider** displaying promotional thumbnails uploaded by the Admin.
+* **Featured Products:** A grid section displaying products marked as "Featured" by the Admin.
+* **Footer:** Standard links, social icons, and copyright info.
+
+**2. Product Listing Page (`/products`)**
+
+* **Layout:** Sidebar for filters (left) + Product Grid (right).
+* **Filtering:** Filter by **Category** (Electronics, Clothing, etc.) and **Price Range**.
+* **Sorting:** Dropdown to sort by Price (Low-High, High-Low) and Newest Arrivals.
+* **Search:** Real-time search functionality.
+* **Product Card:** Shows image, title, price, and "Add to Cart" button.
+
+**3. Product Details Page (`/product/:id`)**
+
+* **Visuals:** Large product image (with zoom capability if possible).
+* **Info:** Title, detailed description, stock status (In Stock / Out of Stock).
+* **Action:** Quantity selector and "Add to Cart" button. Disable button if stock is 0.
+
+**4. Cart Page (`/cart`)**
+
+* **List View:** Table showing product image, name, price, quantity selector, and subtotal.
+* **Actions:** Remove item button (trash icon).
+* **Summary:** specific section showing Total Price.
+* **Checkout Button:** Redirects to Shipping/Payment page. Protect this route (require login).
+
+**5. User Profile Page (`/profile`)**
+
+* **Personal Info:** Form to edit Name, Email, and **Upload Profile Picture**.
+* **Security:** Option to change password.
+
+**6. Order History Page (`/orders`)**
+
+* **List:** Table displaying past orders with columns: Order ID, Date, Total, Status (Pending, Shipped, Delivered).
+* **Details:** Clicking an order expands or navigates to show the specific items bought in that order.
+
+**7. Authentication Pages**
+
+* **Login (`/login`):** Email/Password form. Redirects to previous page after success.
+* **Register (`/register`):** Name, Email, Password, Confirm Password.
+
+---
+
+#### **B. Admin Panel (Distinct Theme)**
+
+**8. Admin Dashboard (`/admin/dashboard`)**
+
+* **Theme:** **Different Visual Identity**. Use a Sidebar Layout (fixed left navigation) instead of a top navbar. Use a darker color scheme or distinct accent color (e.g., Blue for User, Purple/Slate for Admin) to visually separate the environments.
+* **Overview Cards:** Stats widgets showing Total Sales, Total Orders, User Count, and Low Stock Alerts.
+
+**9. Admin Product Management (`/admin/products`)**
+
+* **Product List:** Table with Edit/Delete actions.
+* **Add/Edit Product:** Form to input Title, Price, Description, Category, CountInStock, and **Image Upload**.
+* **Featured Toggle:** Checkbox to mark a product as "Featured" (for the Home Page).
+
+**10. Admin Order Management (`/admin/orders`)**
+
+* **Order Table:** View all user orders.
+* **Action:** Dropdown to change status from "Pending" → "Shipped" → "Delivered".
+
+**11. Admin User Management (`/admin/users`)**
+
+* **User List:** View all registered users.
+* **Actions:** Delete user or Ban user (prevent fraud).
+
+---
+
+### **3. System Flow & State Management (Redux Toolkit)**
+
+* **Auth Slice:** Manage `userInfo` (token, role, name) in global state and `localStorage`.
+* **Cart Slice:** Handle `cartItems`, `shippingAddress`, and `paymentMethod`.
+* *Logic:* Calculate totals synchronously in the frontend for display, but validate backend side.
+
+
+* **API Service (RTK Query or Axios):**
+* Create a centralized `api.js` configuration with interceptors to attach the JWT token automatically to protected requests.
+
+
+
+---
+
+### **4. System Logic & Constraints**
+
+1. **Route Protection:** Use a `<PrivateRoute>` wrapper.
+* If a non-admin tries to access `/admin/*`, redirect to Home.
+* If a guest tries to access `/profile` or `/checkout`, redirect to Login.
+
+
+2. **Stock Validation:** Do not allow users to add more items to the cart than are available in `countInStock`.
+3. **Image Handling:** Implement an image upload handler that sends files to the backend (Multer/Cloudinary) and receives a URL string.
+
+---

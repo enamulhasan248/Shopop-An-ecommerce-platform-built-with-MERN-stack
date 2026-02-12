@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-sorbet-50 text-gray-800 antialiased;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-sorbet-500 text-white px-4 py-2 rounded-lg hover:bg-sorbet-600 transition-colors shadow-sm font-medium;
+  }
+  .btn-secondary {
+    @apply bg-white text-sorbet-600 border-2 border-sorbet-100 px-4 py-2 rounded-lg hover:border-sorbet-200 hover:bg-sorbet-50 transition-colors font-medium;
+  }
+  .input-field {
+    @apply w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sorbet-300 focus:border-transparent transition-all;
+  }
+}

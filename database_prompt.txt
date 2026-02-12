@@ -1,0 +1,184 @@
+Here are the updated Mongoose schemas incorporating your new requirements.
+
+In the MERN stack (MongoDB), traditional SQL-style "Triggers" are typically handled using **Mongoose Middleware (Pre and Post Hooks)**. This keeps your business logic centralized in your Express backend. If you are deploying on MongoDB Atlas, you *can* use Atlas Database Triggers, but Mongoose hooks are the standard, most developer-friendly way to handle this in a Node.js environment.
+
+Here is how to structure your schemas and implement these automated actions.
+
+Link to color palette: https://www.figma.com/color-palettes/platinum-blonde/
+
+---
+
+## 1. User & Product Schemas (With Image Support)
+
+For handling images in a MERN stack, the best practice is to upload the actual image files to a cloud storage service (like **Cloudinary** or **AWS S3**) and store the resulting secure URL as a string in your MongoDB database.
+
+### User Schema
+
+```javascript
+const mongoose = require('mongoose');
+
+const userSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  email: { type: String, required: true, unique: true },
+  password: { type: String, required: true },
+  role: { type: String, enum: ['Admin', 'Customer'], default: 'Customer' },
+  isBanned: { type: Boolean, default: false },
+  // New field for user profile image
+  profileImage: { 
+    type: String, 
+    default: 'https://default-image-url.com/avatar.png' 
+  }
+}, { timestamps: true });
+
+module.exports = mongoose.model('User', userSchema);
+
+```
+
+### Product Schema
+
+```javascript
+const mongoose = require('mongoose');
+
+const productSchema = new mongoose.Schema({
+  title: { type: String, required: true },
+  description: { type: String, required: true },
+  price: { type: Number, required: true, min: 0 },
+  stockQuantity: { type: Number, required: true, min: 0 },
+  category: { type: String, required: true },
+  // New field for product image
+  imageUrl: { 
+    type: String, 
+    required: true 
+  }
+}, { timestamps: true });
+
+module.exports = mongoose.model('Product', productSchema);
+
+```
+## Create a schema for cart following this structure: Cart: userId, items: [{productId, quantity}].
+---
+
+## 2. Order Schema & Database Triggers (Mongoose Hooks)
+
+Here we will define the Order schema and attach our "triggers" directly to it.
+
+### Order Schema with Embedded Triggers
+
+```javascript
+const mongoose = require('mongoose');
+const Product = require('./Product'); // Import Product model for the trigger
+
+const orderItemSchema = new mongoose.Schema({
+  productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
+  quantity: { type: Number, required: true, min: 1 },
+  price: { type: Number, required: true } // Price at the time of order
+});
+
+const orderSchema = new mongoose.Schema({
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  items: [orderItemSchema],
+  totalPrice: { type: Number, required: true, default: 0 },
+  status: { type: String, enum: ['Pending', 'Shipped', 'Delivered', 'Cancelled'], default: 'Pending' }
+}, { timestamps: true });
+
+// ==========================================
+// TRIGGER 1: Auto-Calculate Total Price (Pre-Save)
+// ==========================================
+// Before saving the order, automatically calculate the total price 
+// to prevent frontend manipulation.
+orderSchema.pre('save', function(next) {
+  if (this.isModified('items')) {
+    this.totalPrice = this.items.reduce((total, item) => {
+      return total + (item.price * item.quantity);
+    }, 0);
+  }
+  next();
+});
+
+// ==========================================
+// TRIGGER 2: Auto-Decrease Stock on Order Placement (Post-Save)
+// ==========================================
+// After an order is successfully created, loop through the items 
+// and decrease the stock in the Product collection.
+orderSchema.post('save', async function(doc, next) {
+  try {
+    // Only reduce stock if the order is newly created (Pending)
+    if (doc.status === 'Pending') {
+      const stockUpdates = doc.items.map(item => {
+        return Product.findByIdAndUpdate(
+          item.productId,
+          { $inc: { stockQuantity: -item.quantity } }, // $inc with negative number decreases stock
+          { new: true }
+        );
+      });
+      
+      // Execute all stock updates concurrently
+      await Promise.all(stockUpdates);
+    }
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
+module.exports = mongoose.model('Order', orderSchema);
+
+```
+
+---
+
+## 3. Additional Useful Triggers
+
+Beyond calculating totals and reducing stock, here are two more hooks that ensure data consistency:
+
+### Trigger 3: Restock on Order Cancellation
+
+If an order gets cancelled or fails fraud detection, you need to return those items to the available inventory.
+
+```javascript
+// Add this to your Order schema file
+orderSchema.pre('findOneAndUpdate', async function(next) {
+  const update = this.getUpdate();
+  
+  // If the update changes the status to 'Cancelled'
+  if (update.status === 'Cancelled') {
+    const orderId = this.getQuery()._id;
+    const order = await this.model.findById(orderId);
+    
+    // Only restock if it was previously an active order
+    if (order && order.status !== 'Cancelled') {
+      const stockUpdates = order.items.map(item => {
+        return Product.findByIdAndUpdate(
+          item.productId,
+          { $inc: { stockQuantity: item.quantity } } // Positive $inc restores stock
+        );
+      });
+      await Promise.all(stockUpdates);
+    }
+  }
+  next();
+});
+
+```
+
+### Trigger 4: Prevent Negative Inventory (Pre-Validate)
+
+While the `min: 0` constraint on the Product schema helps, it's safer to catch stock issues before the order even attempts to save.
+
+```javascript
+orderSchema.pre('validate', async function(next) {
+  try {
+    for (let item of this.items) {
+      const product = await Product.findById(item.productId);
+      if (!product) throw new Error(`Product ${item.productId} not found`);
+      if (product.stockQuantity < item.quantity) {
+        throw new Error(`Insufficient stock for product: ${product.title}`);
+      }
+    }
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
+```
