@@ -5,6 +5,7 @@ import { addToCart } from '../features/cartSlice';
 import api from '../services/api';
 import { ShoppingCart, Minus, Plus, ArrowLeft } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { getImageUrl } from '../utils/imageUrl';
 
 const ProductDetail = () => {
     const { id } = useParams();

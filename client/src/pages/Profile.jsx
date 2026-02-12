@@ -4,6 +4,7 @@ import { updateProfile } from '../features/authSlice';
 import { User, Mail, Camera } from 'lucide-react';
 import api from '../services/api';
 import { toast } from 'react-toastify';
+import { getImageUrl } from '../utils/imageUrl';
 
 const Profile = () => {
     const dispatch = useDispatch();

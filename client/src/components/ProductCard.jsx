@@ -4,6 +4,7 @@ import { ShoppingCart } from 'lucide-react';
 import { useDispatch } from 'react-redux';
 import { addToCart } from '../features/cartSlice';
 import { toast } from 'react-toastify';
+import { getImageUrl } from '../utils/imageUrl';
 
 const ProductCard = ({ product }) => {
     const dispatch = useDispatch();

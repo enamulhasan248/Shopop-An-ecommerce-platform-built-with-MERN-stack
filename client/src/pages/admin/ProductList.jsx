@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { Plus, Edit, Trash2, X, Image as ImageIcon } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { getImageUrl } from '../../utils/imageUrl';
 
 const ProductList = () => {
     const [products, setProducts] = useState([]);

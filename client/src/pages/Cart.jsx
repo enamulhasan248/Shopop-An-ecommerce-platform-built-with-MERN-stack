@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Trash2, Plus, Minus, CreditCard, ArrowRight } from 'lucide-react';
 import api from '../services/api';
 import { toast } from 'react-toastify';
+import { getImageUrl } from '../utils/imageUrl';
 
 const Cart = () => {
     const dispatch = useDispatch();
